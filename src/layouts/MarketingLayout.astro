@@ -8,8 +8,6 @@ import '../styles/marketing.css';
 interface Props {
   title: string;
   description: string;
-  ctaHref?: string;
-  ctaLabel?: string;
   canonical?: string | null;
   ogImage?: string | null;
   ogImageAlt?: string;
@@ -20,8 +18,6 @@ interface Props {
 const {
   title,
   description,
-  ctaHref = '/contact',
-  ctaLabel = 'Je construis mon activité',
   canonical = null,
   ogImage = null,
   ogImageAlt = '',
@@ -35,9 +31,11 @@ const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const navLinks = [
   { href: '/equipe', label: 'L’équipe' },
   { href: '/programme', label: 'Le programme' },
-  { href: '/acheter', label: 'Acheter' },
+  { href: '/acheter', label: 'S’inscrire' },
   { href: '/contact', label: 'Contact' },
 ];
+
+const headerCta = { href: '/login', label: 'Me connecter à mon espace' };
 ---
 
 <!doctype html>
@@ -74,7 +72,7 @@ const navLinks = [
         </nav>
 
         <div class="mk-header__actions">
-          <a class="button button--accent" href={ctaHref}>{ctaLabel}</a>
+          <a class="button button--accent" href={headerCta.href}>{headerCta.label}</a>
         </div>
 
         <details class="mk-menu">
@@ -87,7 +85,7 @@ const navLinks = [
                 </a>
               ))
             }
-            <a href={ctaHref}>{ctaLabel}</a>
+            <a href={headerCta.href}>{headerCta.label}</a>
           </nav>
         </details>
       </div>
@@ -116,7 +114,7 @@ const navLinks = [
           <div class="mk-footer__col">
             <p>Programme</p>
             <a href="/programme">Le programme</a>
-            <a href="/acheter">Acheter la formation</a>
+            <a href="/acheter">S’inscrire à la formation</a>
             <a href="/#faq">Questions fréquentes</a>
           </div>
           <div class="mk-footer__col">
