@@ -1925,12 +1925,12 @@ html {
 .buy-cta--monthly {
   display: none;
 }
-.buy-section:has(#pay-monthly:checked) .buy-price--once,
-.buy-section:has(#pay-monthly:checked) .buy-cta--once {
+.buy-section:has(#pay-monthly:checked) .buy-plan--monthly .buy-price--once,
+.buy-section:has(#pay-monthly:checked) .buy-plan--monthly .buy-cta--once {
   display: none;
 }
-.buy-section:has(#pay-monthly:checked) .buy-price--monthly,
-.buy-section:has(#pay-monthly:checked) .buy-cta--monthly {
+.buy-section:has(#pay-monthly:checked) .buy-plan--monthly .buy-price--monthly,
+.buy-section:has(#pay-monthly:checked) .buy-plan--monthly .buy-cta--monthly {
   display: block;
 }
 

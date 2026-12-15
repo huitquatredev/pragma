@@ -145,13 +145,13 @@ async function fulfillCheckoutSession(session: Stripe.Checkout.Session) {
   const isMonthly = payment === 'monthly';
   const installmentsTotal = isMonthly ? planConfig.installments : 1;
   const installmentsPaid = 1;
-  const totalPrice = isMonthly ? planConfig.monthlyTotal : planConfig.onceTotal;
+  const totalPrice = isMonthly ? (planConfig.monthlyTotal ?? 0) : planConfig.onceTotal;
   // Use the amount actually charged first (discounts/promotions included).
   const currentlyPaid =
     typeof session.amount_total === 'number'
       ? session.amount_total / 100
       : isMonthly
-        ? planConfig.monthlyAmount
+        ? (planConfig.monthlyAmount ?? 0)
         : planConfig.onceTotal;
 
   let subscriptionStatus: string | null = null;
@@ -164,9 +164,10 @@ async function fulfillCheckoutSession(session: Stripe.Checkout.Session) {
     subscriptionStatus = subscription.status;
     subscriptionPriceId = subscription.items.data[0]?.price?.id ?? subscriptionPriceId;
 
-    // The 10x price is an unlimited subscription. Cancel it at the end of the
-    // 10th billing period, so the customer pays exactly 10 instalments. The
-    // billing cycle anchor is the subscription start date.
+    // The instalment price is an unlimited subscription. Cancel it at the end
+    // of the last billing period, so the customer pays exactly the planned
+    // number of instalments. The billing cycle anchor is the subscription start
+    // date.
     const anchor = new Date(subscription.billing_cycle_anchor * 1000);
     const recurring = subscription.items.data[0]?.price?.recurring;
     const cancelAt = addBillingPeriods(
@@ -304,7 +305,7 @@ async function recordInvoicePaid(invoice: Stripe.Invoice) {
   const nextPaidCount = isFirstInvoice ? Math.max(paidCount, 1) : paidCount + 1;
   const addedAmount = isFirstInvoice ? 0 : invoice.amount_paid / 100;
   const currentlyPaid = Number(row.currently_paid ?? 0) + addedAmount;
-  const totalInstallments = Number(row.installments_total ?? PLANS.autonome.installments);
+  const totalInstallments = Number(row.installments_total ?? PLANS.mentoree.installments);
 
   const { error: updateError } = await supabase
     .from('pragma_inscriptions')

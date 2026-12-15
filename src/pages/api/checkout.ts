@@ -1,5 +1,12 @@
 import type { APIRoute } from 'astro';
-import { getSiteUrl, getStripe, getStripePriceId, isPaymentMode, isPlanId } from '../../lib/stripe';
+import {
+  getSiteUrl,
+  getStripe,
+  getStripePriceId,
+  isPaymentAvailable,
+  isPaymentMode,
+  isPlanId,
+} from '../../lib/stripe';
 
 function back(context: Parameters<APIRoute>[0], reason: string) {
   return context.redirect(`/acheter?erreur=${encodeURIComponent(reason)}#formules`, 303);
@@ -16,7 +23,7 @@ export const POST: APIRoute = async (context) => {
   const plan = String(form.get('plan') ?? '');
   const payment = String(form.get('payment') ?? '');
 
-  if (!isPlanId(plan) || !isPaymentMode(payment)) {
+  if (!isPlanId(plan) || !isPaymentMode(payment) || !isPaymentAvailable(plan, payment)) {
     return back(context, 'formule');
   }
 

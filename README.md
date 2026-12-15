@@ -52,9 +52,8 @@ PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx
 STRIPE_SECRET_KEY=sk_live_xxx
 STRIPE_WEBHOOK_SECRET=whsec_xxx
 STRIPE_PRICE_AUTONOME_ONCE=price_xxx
-STRIPE_PRICE_AUTONOME_10X=price_xxx
 STRIPE_PRICE_MENTOREE_ONCE=price_xxx
-STRIPE_PRICE_MENTOREE_10X=price_xxx
+STRIPE_PRICE_MENTOREE_4X=price_xxx
 
 # Supabase service role / secret key (server-only, never exposed to the browser)
 SUPABASE_SERVICE_ROLE_KEY=sb_secret_xxx
@@ -101,12 +100,15 @@ Checkout Session. After payment, the webhook at `/api/stripe/webhook`:
 
 1. adds or updates the buyer in `public.pragma_inscriptions`;
 2. adds the buyer to the Brevo list configured by `BREVO_LIST_ID` (32 by default);
-3. records the payment in Stripe metadata and, for the 10x price, schedules the
-   end of the subscription after 10 monthly payments.
+3. records the payment in Stripe metadata and, for the Mentorée 4x price,
+   schedules the end of the subscription after 4 monthly payments.
+
+Autonome is one-off payment only; the 4x subscription is available on the
+Mentorée formula.
 
 Apply `supabase/migrations/005_stripe_checkout.sql` and
 `supabase/migrations/006_brevo_sync.sql` in the Supabase SQL editor before going
-live. Then configure the four price IDs, the service-role key and the Brevo API
+live. Then configure the three price IDs, the service-role key and the Brevo API
 key in Vercel (see the environment block above).
 
 In the Stripe dashboard, create a webhook endpoint pointing to

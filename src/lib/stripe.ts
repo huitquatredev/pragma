@@ -7,8 +7,8 @@ export interface PlanConfig {
   label: string;
   optionName: string;
   onceTotal: number;
-  monthlyAmount: number;
-  monthlyTotal: number;
+  monthlyAmount: number | null;
+  monthlyTotal: number | null;
   installments: number;
   correction: boolean;
 }
@@ -18,18 +18,18 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     label: 'Autonome',
     optionName: 'Autonome',
     onceTotal: 490,
-    monthlyAmount: 59,
-    monthlyTotal: 590,
-    installments: 10,
+    monthlyAmount: null,
+    monthlyTotal: null,
+    installments: 1,
     correction: false,
   },
   mentoree: {
     label: 'Mentorée',
     optionName: 'Mentorée',
     onceTotal: 2190,
-    monthlyAmount: 239,
-    monthlyTotal: 2390,
-    installments: 10,
+    monthlyAmount: 575,
+    monthlyTotal: 2300,
+    installments: 4,
     correction: true,
   },
 };
@@ -40,6 +40,11 @@ export function isPlanId(value: unknown): value is PlanId {
 
 export function isPaymentMode(value: unknown): value is PaymentMode {
   return value === 'once' || value === 'monthly';
+}
+
+/** Only the Mentorée formula can be paid in instalments. */
+export function isPaymentAvailable(plan: PlanId, payment: PaymentMode): boolean {
+  return payment === 'once' || plan === 'mentoree';
 }
 
 export function getStripe(): Stripe {
@@ -60,12 +65,10 @@ export function getStripePriceId(plan: PlanId, payment: PaymentMode): string | u
   switch (`${plan}_${payment}`) {
     case 'autonome_once':
       return process.env.STRIPE_PRICE_AUTONOME_ONCE || import.meta.env.STRIPE_PRICE_AUTONOME_ONCE;
-    case 'autonome_monthly':
-      return process.env.STRIPE_PRICE_AUTONOME_10X || import.meta.env.STRIPE_PRICE_AUTONOME_10X;
     case 'mentoree_once':
       return process.env.STRIPE_PRICE_MENTOREE_ONCE || import.meta.env.STRIPE_PRICE_MENTOREE_ONCE;
     case 'mentoree_monthly':
-      return process.env.STRIPE_PRICE_MENTOREE_10X || import.meta.env.STRIPE_PRICE_MENTOREE_10X;
+      return process.env.STRIPE_PRICE_MENTOREE_4X || import.meta.env.STRIPE_PRICE_MENTOREE_4X;
     default:
       return undefined;
   }
@@ -103,8 +106,8 @@ export function addDays(date: Date, days: number): Date {
 }
 
 /**
- * End of the Nth billing period, used to stop the 10x subscription after the
- * last instalment. Works for daily, weekly, monthly and yearly prices.
+ * End of the Nth billing period, used to stop the instalment subscription after
+ * the last payment. Works for daily, weekly, monthly and yearly prices.
  */
 export function addBillingPeriods(
   date: Date,

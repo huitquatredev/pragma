@@ -238,9 +238,9 @@ const componentDefs = [
       lede: area('Accroche'),
       price: text('Prix en 1 fois'),
       price_note: text('Précision du prix en 1 fois'),
-      price_monthly: text('Prix en 10 fois (par mois)'),
-      price_monthly_note: text('Précision du prix en 10 fois'),
-      price_monthly_total: text('Total du paiement en 10 fois'),
+      price_monthly: text('Prix en plusieurs fois (par mois)'),
+      price_monthly_note: text('Précision du prix en plusieurs fois'),
+      price_monthly_total: text('Total du paiement en plusieurs fois'),
       plan_key: option('Clé Stripe (active le paiement)', 'vitrine_plan_keys'),
       badge: text('Badge'),
       features: area('Inclus (une ligne par item)'),
@@ -258,10 +258,10 @@ const componentDefs = [
       title: text('Titre'),
       intro: area('Introduction'),
       note: area('Note sous les cartes'),
-      show_payment_toggle: bool('Afficher le choix 1x / 10x'),
+      show_payment_toggle: bool('Afficher le choix 1x / 4x'),
       payment_label: text('Choix du paiement — libellé'),
       payment_once_label: text('Choix 1 fois — libellé'),
-      payment_monthly_label: text('Choix 10 fois — libellé'),
+      payment_monthly_label: text('Choix plusieurs fois — libellé'),
       cards: blocks('Formules', ['vitrine_price']),
       anchor: text('Ancre HTML'),
     },
@@ -1171,7 +1171,7 @@ const notfound = page({
 const acheter = page({
   title: 'Acheter la formation Pragma — Autonome ou Mentorée',
   description:
-    'Rejoins la formation Pragma en formule Autonome (490 € ou 59 €/mois) ou Mentorée (2 190 € ou 239 €/mois). 9 parties, 9 livrables, 18 mois d’accès.',
+    'Rejoins la formation Pragma en formule Autonome (490 €) ou Mentorée (2 190 € ou 575 €/mois). 9 parties, 9 livrables, 18 mois d’accès.',
   ctaLabel: 'Choisir ma formule',
   ctaHref: '#formules',
   schema: JSON.stringify({
@@ -1208,7 +1208,7 @@ const acheter = page({
       primary_link: L('#formules'),
       secondary_label: 'Voir le programme',
       secondary_link: L('/programme'),
-      note: 'Tarifs Early Tickets 2026 · +100 € dès 2027 · Paiement en 1 fois ou en 10 fois',
+      note: 'Tarifs Early Tickets 2026 · +100 € dès 2027 · Paiement en 1 fois ou en 4 fois',
       plan: [
         blok('vitrine_plan', {
           top_left: 'La formation',
@@ -1222,7 +1222,7 @@ const acheter = page({
             ['5', 'places mentorées / mois'],
           ].map(([number, label]) => blok('vitrine_plan_item', { number, label })),
           foot_left: 'À partir de',
-          foot_right: '490 € ou 59 €/mois',
+          foot_right: '490 €',
         }),
       ],
     }),
@@ -1230,21 +1230,21 @@ const acheter = page({
       eyebrow: 'Les formules',
       title: 'Choisis ton niveau d’accompagnement',
       intro:
-        'Le même programme, deux niveaux de suivi. Tu peux régler en une fois ou en 10 mensualités.',
+        'Le même programme, deux niveaux de suivi. Tu peux régler en une fois ou en 4 mensualités.',
       note: '*Tarifs Early Tickets 2026. +100 € dès 2027. Accès 18 mois dès l’inscription. Le suivi mentoré démarre le 1er du mois suivant, dans la limite de 5 places par mois. Paiement sécurisé par Stripe.',
       show_payment_toggle: true,
       payment_label: 'Paiement',
       payment_once_label: 'En 1 fois',
-      payment_monthly_label: 'En 10 fois',
+      payment_monthly_label: 'En 4 fois',
       cards: [
         blok('vitrine_price', {
           name: 'Autonome',
           lede: 'Pour avancer en indépendance. Tu embarques quand c’est le moment pour toi.',
           price: '490 €',
           price_note: 'en une fois',
-          price_monthly: '59 €',
-          price_monthly_note: 'par mois pendant 10 mois',
-          price_monthly_total: 'soit 590 € au total',
+          price_monthly: '',
+          price_monthly_note: '',
+          price_monthly_total: '',
           plan_key: 'autonome',
           features:
             'Les 9 parties du programme et ses mises à jour\nLes prompts de vérification pour avancer en solo\nLes masterclass en direct avec replay\nLa communauté Discord Pragma',
@@ -1255,9 +1255,9 @@ const acheter = page({
           lede: 'Pour un suivi fiable sur chaque décision. 5 places par mois pour garantir la correction sous 7 jours.',
           price: '2 190 €',
           price_note: 'en une fois',
-          price_monthly: '239 €',
-          price_monthly_note: 'par mois pendant 10 mois',
-          price_monthly_total: 'soit 2 390 € au total',
+          price_monthly: '575 €',
+          price_monthly_note: 'par mois pendant 4 mois',
+          price_monthly_total: 'soit 2 300 € au total',
           plan_key: 'mentoree',
           badge: 'Recommandée · 5 places par mois',
           features:
@@ -1301,9 +1301,9 @@ const acheter = page({
           ),
         }),
         blok('vitrine_faq_item', {
-          question: 'Comment fonctionne le paiement en 10 fois ?',
+          question: 'Comment fonctionne le paiement en plusieurs fois ?',
           answer: P(
-            'Le prix est réparti sur 10 mensualités : 59 €/mois pour l’Autonome (590 € au total) et 239 €/mois pour la Mentorée (2 390 € au total). Tu choisis le paiement en 1 fois ou en 10 fois au moment de l’achat. L’abonnement s’arrête automatiquement après la 10e mensualité, sans démarche de ta part.'
+            'La formation est accessible par un paiement en 1 fois pour les deux formules, ou en 4 fois pour la formule Mentorée. Tu choisis le paiement en 1 fois ou en 4 fois au moment de l’achat. L’abonnement s’arrête automatiquement après la 4e mensualité, sans démarche de ta part.'
           ),
         }),
         blok('vitrine_faq_item', {
@@ -1327,7 +1327,7 @@ const acheter = page({
     }),
     blok('vitrine_cta', {
       title: 'Tu sais quelle formule te correspond ?',
-      text: 'Choisis ton paiement en 1 fois ou en 10 fois. Une question avant de te lancer ? Écris-nous, on te répond sous 2 jours ouvrés.',
+      text: 'Choisis ton paiement en 1 fois ou en 4 fois. Une question avant de te lancer ? Écris-nous, on te répond sous 2 jours ouvrés.',
       primary_label: 'Choisir ma formule',
       primary_link: L('#formules'),
       secondary_label: 'Poser une question',

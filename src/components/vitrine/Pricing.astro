@@ -56,7 +56,7 @@ const errorNotice = errorCode ? (errorMessages[errorCode] ?? errorMessages.reque
           <input type="radio" name="payment-mode" id="pay-once" value="once" checked />
           <label for="pay-once">{blok.payment_once_label || 'En 1 fois'}</label>
           <input type="radio" name="payment-mode" id="pay-monthly" value="monthly" />
-          <label for="pay-monthly">{blok.payment_monthly_label || 'En 10 fois'}</label>
+          <label for="pay-monthly">{blok.payment_monthly_label || 'En 4 fois'}</label>
         </div>
       </div>
     )
@@ -69,6 +69,7 @@ const errorNotice = errorCode ? (errorMessages[errorCode] ?? errorMessages.reque
           class:list={[
             'mk-price',
             card.plan_key && 'buy-plan',
+            card.price_monthly && 'buy-plan--monthly',
             card.featured && 'mk-price--featured',
           ]}
           {...storyblokEditable(card)}>
