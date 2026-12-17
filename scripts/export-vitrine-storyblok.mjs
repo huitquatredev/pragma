@@ -297,6 +297,7 @@ const componentDefs = [
       tags: area('Spécialités (une ligne par item)'),
       bio: rich('Biographie'),
       index: text('Numéro optionnel'),
+      avatar: asset('Photo / avatar'),
     },
   },
   {
