@@ -1,0 +1,41 @@
+---
+import { storyblokEditable } from '@storyblok/astro';
+import { linkHref } from '../../lib/vitrine';
+
+interface Props {
+  blok: any;
+}
+
+const { blok } = Astro.props;
+const primaryHref = linkHref(blok.primary_link);
+const secondaryHref = linkHref(blok.secondary_link);
+const hasPrimary = Boolean(blok.primary_label && primaryHref);
+const hasSecondary = Boolean(blok.secondary_label && secondaryHref);
+const hasContent = Boolean(blok.eyebrow || blok.title || blok.text || hasPrimary || hasSecondary);
+---
+
+{
+  hasContent && (
+    <aside class="blog-cta" {...storyblokEditable(blok)}>
+      <div class="blog-cta__inner">
+        {blok.eyebrow && <p class="eyebrow">{blok.eyebrow}</p>}
+        {blok.title && <h2>{blok.title}</h2>}
+        {blok.text && <p class="blog-cta__text">{blok.text}</p>}
+        {(hasPrimary || hasSecondary) && (
+          <div class="mk-actions blog-cta__actions">
+            {hasPrimary && (
+              <a class="button button--accent" href={primaryHref}>
+                {blok.primary_label}
+              </a>
+            )}
+            {hasSecondary && (
+              <a class="button button--ghost" href={secondaryHref}>
+                {blok.secondary_label}
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </aside>
+  )
+}

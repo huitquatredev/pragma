@@ -5,15 +5,15 @@ import RichText from '../app/RichText.astro';
 import BlogToc from './BlogToc.astro';
 import BlogFaq from './BlogFaq.astro';
 import BlogAuthor from './BlogAuthor.astro';
+import BlogCta from './BlogCta.astro';
 import {
   articleAuthor,
   articleCover,
   articleDate,
   articleHref,
-  buildArticleSchema,
-  prepareArticleBody,
+  articleSeo,
+  prepareArticleContent,
   readingMinutes,
-  richTextText,
   type BlogArticle,
 } from '../../lib/blog';
 
@@ -25,24 +25,25 @@ const { story } = Astro.props;
 const content = story.content;
 const title = content.title?.trim() || story.name || 'Article';
 const excerpt = content.excerpt?.trim() ?? '';
-const description = excerpt || richTextText(content.body).replace(/\s+/g, ' ').trim().slice(0, 160);
 const date = articleDate(story);
 const cover = articleCover(story);
 const minutes = readingMinutes(story);
-const { doc: bodyDoc, headings } = prepareArticleBody(content.body);
+const { blocks, headings } = prepareArticleContent(content.body);
 const showToc = content.show_toc !== false && headings.length > 0;
 const faqItems = content.faq_items ?? [];
 const author = articleAuthor(story);
 const articleUrl = new URL(articleHref(story), Astro.site ?? Astro.url).href;
-const schema = buildArticleSchema(story, articleUrl);
+const seo = articleSeo(story, articleUrl);
 ---
 
 <MarketingLayout
-  title={`${title} — Blog Pragma`}
-  {description}
-  ogImage={cover?.filename ?? null}
-  ogImageAlt={cover?.alt || title}
-  {schema}>
+  title={seo.title}
+  description={seo.description}
+  canonical={seo.canonical}
+  robots={seo.robots}
+  ogImage={seo.ogImage}
+  ogImageAlt={seo.ogImageAlt}
+  schema={seo.schema}>
   <div class="marketing-shell blog-article" {...storyblokEditable(content as any)}>
     <header class="blog-article__head">
       <a class="blog-back" href="/blog">
@@ -67,8 +68,18 @@ const schema = buildArticleSchema(story, articleUrl);
     <div class:list={['blog-layout', !showToc && 'blog-layout--no-toc']}>
       {showToc && <BlogToc headings={headings} />}
       <div class="blog-main">
-        <div class="mk-prose blog-prose">
-          <RichText document={bodyDoc} />
+        <div class="blog-content">
+          {
+            blocks.map((block) =>
+              block.kind === 'cta' ? (
+                <BlogCta blok={block.blok} />
+              ) : (
+                <div class="mk-prose blog-prose" {...storyblokEditable(block.blok as any)}>
+                  <RichText document={block.doc} />
+                </div>
+              )
+            )
+          }
         </div>
         <BlogFaq items={faqItems} />
         {author && <BlogAuthor author={author} />}

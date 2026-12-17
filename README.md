@@ -259,7 +259,7 @@ to the Visual Editor preview URL.
 Le blog est alimenté par Storyblok et rendu par Astro :
 
 - `/blog` liste tous les articles `blog_article` du dossier `blog`, du plus récent au plus ancien (tri sur `published_at`, avec repli sur la date de première publication Storyblok).
-- `/blog/[...slug]` rend un article avec son contenu rich text, son sommaire généré depuis les titres H2/H3 (activable/désactivable via `show_toc`), sa FAQ optionnelle et un bloc auteur en fin d'article (nom, titre, bio optionnelle, lien vers son site).
+- `/blog/[...slug]` rend un article avec son contenu (blocs de texte riche et CTA insérables où l'on veut), son sommaire généré depuis les titres H2/H3 (activable/désactivable via `show_toc`), sa FAQ optionnelle, un bloc auteur en fin d'article (nom, titre, bio optionnelle, lien vers son site) et des champs SEO dédiés (title, meta description, canonical, robots, image Open Graph, JSON-LD).
 
 Le script [`scripts/setup-blog-storyblok.mjs`](scripts/setup-blog-storyblok.mjs) installe les types de contenu et le dossier `blog` dans Storyblok :
 
@@ -271,22 +271,30 @@ node --env-file=.env scripts/setup-blog-storyblok.mjs --apply --seed # + 2 artic
 
 ### Modèle de contenu du blog
 
-| Composant             | Champ           | Type      | Rôle                                                                   |
-| --------------------- | --------------- | --------- | ---------------------------------------------------------------------- |
-| `blog_article` (root) | `title`         | Text      | Titre de l'article                                                     |
-|                       | `excerpt`       | Textarea  | Accroche de la liste et meta description                               |
-|                       | `cover`         | Asset     | Image de couverture optionnelle                                        |
-|                       | `published_at`  | Datetime  | Date affichée et utilisée pour le tri chronologique                    |
-|                       | `show_toc`      | Boolean   | Affiche le sommaire généré depuis les titres H2/H3 (activé par défaut) |
-|                       | `body`          | Richtext  | Contenu de l'article                                                   |
-|                       | `faq_items`     | Bloks     | Questions fréquentes optionnelles (`blog_faq_item`)                    |
-|                       | `author_avatar` | Asset     | Avatar de l'auteur (initiales en repli si vide)                        |
-|                       | `author_name`   | Text      | Nom de l'auteur                                                        |
-|                       | `author_title`  | Text      | Titre / rôle de l'auteur                                               |
-|                       | `author_url`    | Multilink | Lien vers le site de l'auteur                                          |
-|                       | `author_bio`    | Textarea  | Bio optionnelle de l'auteur                                            |
-| `blog_faq_item`       | `question`      | Text      | Question                                                               |
-|                       | `answer`        | Richtext  | Réponse                                                                |
+| Composant             | Champ                                                                                            | Type                        | Rôle                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------ | --------------------------- | ---------------------------------------------------------------------- |
+| `blog_article` (root) | `title`                                                                                          | Text                        | Titre de l'article                                                     |
+|                       | `excerpt`                                                                                        | Textarea                    | Accroche de la liste et meta description                               |
+|                       | `cover`                                                                                          | Asset                       | Image de couverture optionnelle                                        |
+|                       | `published_at`                                                                                   | Datetime                    | Date affichée et utilisée pour le tri chronologique                    |
+|                       | `show_toc`                                                                                       | Boolean                     | Affiche le sommaire généré depuis les titres H2/H3 (activé par défaut) |
+|                       | `body`                                                                                           | Bloks                       | Blocs de contenu : texte riche et CTA insérables dans l'article        |
+|                       | `faq_items`                                                                                      | Bloks                       | Questions fréquentes optionnelles (`blog_faq_item`)                    |
+|                       | `author_avatar`                                                                                  | Asset                       | Avatar de l'auteur (initiales en repli si vide)                        |
+|                       | `author_name`                                                                                    | Text                        | Nom de l'auteur                                                        |
+|                       | `author_title`                                                                                   | Text                        | Titre / rôle de l'auteur                                               |
+|                       | `author_url`                                                                                     | Multilink                   | Lien vers le site de l'auteur                                          |
+|                       | `author_bio`                                                                                     | Textarea                    | Bio optionnelle de l'auteur                                            |
+|                       | `seo_title`                                                                                      | Text                        | Balise title (repli : titre de l'article + « — Blog Pragma »)          |
+|                       | `meta_description`                                                                               | Textarea                    | Meta description (repli : accroche / extrait)                          |
+|                       | `canonical`                                                                                      | Multilink                   | URL canonique (repli : URL de l'article)                               |
+|                       | `robots`                                                                                         | Text                        | Balise robots (défaut : `all`)                                         |
+|                       | `og_image`                                                                                       | Asset                       | Image Open Graph (repli : image de couverture)                         |
+|                       | `schema`                                                                                         | Textarea                    | JSON-LD personnalisé (repli : BlogPosting + FAQ générés)               |
+| `blog_rich_text`      | `text`                                                                                           | Richtext                    | Bloc de texte riche de l'article                                       |
+| `blog_cta`            | `eyebrow`, `title`, `text`, `primary_label`, `primary_link`, `secondary_label`, `secondary_link` | Text / Textarea / Multilink | Bloc CTA insérable dans le contenu de l'article                        |
+| `blog_faq_item`       | `question`                                                                                       | Text                        | Question                                                               |
+|                       | `answer`                                                                                         | Richtext                    | Réponse                                                                |
 
 ## 🔍 SEO Features
 

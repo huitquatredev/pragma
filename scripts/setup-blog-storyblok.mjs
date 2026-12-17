@@ -121,6 +121,28 @@ const componentDefs = [
     },
   },
   {
+    name: 'blog_rich_text',
+    display: 'Texte riche (blog)',
+    preview: null,
+    fields: {
+      text: rich('Texte'),
+    },
+  },
+  {
+    name: 'blog_cta',
+    display: 'CTA dans l’article',
+    preview: 'title',
+    fields: {
+      eyebrow: text('Surtitre (optionnel)'),
+      title: text('Titre'),
+      text: area('Texte (optionnel)'),
+      primary_label: text('Bouton principal — libellé'),
+      primary_link: multilink('Bouton principal — lien'),
+      secondary_label: text('Bouton secondaire — libellé (optionnel)'),
+      secondary_link: multilink('Bouton secondaire — lien'),
+    },
+  },
+  {
     name: 'blog_article',
     display: 'Article de blog',
     preview: 'title',
@@ -128,7 +150,7 @@ const componentDefs = [
       title: text('Titre'),
       excerpt: area(
         'Accroche / extrait',
-        'Affichée sur la liste des articles et utilisée comme meta description.'
+        'Affichée sur la liste des articles et utilisée comme meta description par défaut.'
       ),
       cover: asset('Image de couverture', 'Optionnelle. Utilisée aussi pour le partage social.'),
       published_at: datetime(
@@ -142,9 +164,10 @@ const componentDefs = [
         ),
         default_value: true,
       },
-      body: rich(
+      body: bloks(
         'Contenu de l’article',
-        'Utilise les styles Titre 2 et Titre 3 pour structurer l’article et alimenter le sommaire.'
+        ['blog_rich_text', 'blog_cta'],
+        'Ajoute des blocs de texte et des CTA où tu veux dans l’article. Utilise les styles Titre 2 et Titre 3 pour structurer l’article et alimenter le sommaire.'
       ),
       faq_items: bloks(
         'FAQ (optionnel)',
@@ -159,6 +182,29 @@ const componentDefs = [
       author_title: text('Auteur — titre / rôle'),
       author_url: multilink('Auteur — lien vers son site'),
       author_bio: area('Auteur — bio (optionnel)'),
+      seo_title: text(
+        'Title SEO (balise title)',
+        'Si vide, le titre de l’article suivi de « — Blog Pragma » est utilisé.'
+      ),
+      meta_description: area(
+        'Meta description',
+        'Si vide, l’accroche / extrait de l’article est utilisée.'
+      ),
+      canonical: multilink('URL canonique', 'Si vide, l’URL de l’article est utilisée.'),
+      robots: text(
+        'Balise robots',
+        'Valeurs possibles : all, noindex, nofollow, etc. Par défaut : all.'
+      ),
+      og_image: asset('Image Open Graph', 'Si vide, l’image de couverture est utilisée.'),
+      schema: area(
+        'Données structurées JSON-LD',
+        'Script JSON pour schema.org (sans balise <script>). S’il est renseigné, remplace le schema généré automatiquement (BlogPosting + FAQ).'
+      ),
+      'tab-seo': {
+        type: 'tab',
+        display_name: 'SEO',
+        keys: ['seo_title', 'meta_description', 'canonical', 'robots', 'og_image', 'schema'],
+      },
     },
   },
 ];
@@ -181,6 +227,7 @@ const bullets = (items) => ({
 });
 const quote = (value) => ({ type: 'blockquote', content: [para(value)] });
 const doc = (...content) => ({ type: 'doc', content });
+const contentBlocks = (...content) => [blok('blog_rich_text', { text: doc(...content) })];
 const multilinkValue = (url) => ({
   id: '',
   url,
@@ -201,7 +248,7 @@ const seedStories = [
       cover: null,
       published_at: '2026-11-18 09:00:00',
       show_toc: true,
-      body: doc(
+      body: contentBlocks(
         para(
           'Un site qui reçoit des visites sans générer de demandes n’est pas forcément un mauvais site. C’est souvent un site qui raconte la mauvaise histoire, au mauvais endroit. La bonne nouvelle : les corrections les plus efficaces ne demandent pas une refonte complète.'
         ),
@@ -280,7 +327,7 @@ const seedStories = [
       cover: null,
       published_at: '2026-11-05 09:00:00',
       show_toc: true,
-      body: doc(
+      body: contentBlocks(
         para(
           '« Et si je me fermais des portes ? » C’est la question qui revient dès qu’on parle de cible ou de niche. Elle part d’une bonne intention, mais elle conduit souvent à parler à tout le monde… et à ne convaincre personne.'
         ),
@@ -350,6 +397,9 @@ if (!APPLY) {
   console.log('\nComposants :');
   for (const def of componentDefs) console.log(`  - ${def.name} (${def.display})`);
   console.log('\nDossier : blog');
+  console.log(
+    '\nMigration : les articles existants avec un corps richtext seront convertis en blocs (texte riche).'
+  );
   if (SEED) {
     console.log('\nArticles d’exemple (brouillons) :');
     for (const story of seedStories) console.log(`  - blog/${story.slug} (${story.name})`);
@@ -443,6 +493,34 @@ if (!folder) {
 } else {
   console.log(`Dossier déjà présent: blog (${folder.id})`);
 }
+
+// Migration : les premiers articles stockaient leur contenu dans un champ
+// richtext `body`. Le champ est désormais une liste de blocs (texte riche + CTA).
+let migrated = 0;
+for (const summary of allStories) {
+  if (summary.is_folder || !summary.full_slug?.startsWith('blog/')) continue;
+  const { story } = await api(`/stories/${summary.id}`);
+  const content = story?.content;
+  if (!content || content.component !== 'blog_article') continue;
+  const body = content.body;
+  if (Array.isArray(body)) continue;
+  if (!body || typeof body !== 'object') continue;
+
+  const blocks = [{ _uid: uid(), component: 'blog_rich_text', text: body }];
+  await api(`/stories/${story.id}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      story: {
+        name: story.name,
+        content: { ...content, body: blocks },
+      },
+    }),
+  });
+  console.log(`Article migré vers les blocs de contenu: ${story.full_slug}`);
+  migrated += 1;
+  await sleep();
+}
+if (migrated === 0) console.log('Aucun article à migrer.');
 
 if (SEED) {
   const slugs = new Set(allStories.map((story) => story.full_slug));

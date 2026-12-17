@@ -19,6 +19,31 @@ export interface BlogAsset {
   name?: string;
 }
 
+export interface BlogRichTextBlock {
+  component: 'blog_rich_text';
+  _uid?: string;
+  text?: unknown;
+  [key: string]: unknown;
+}
+
+export interface BlogCtaBlock {
+  component: 'blog_cta';
+  _uid?: string;
+  eyebrow?: string;
+  title?: string;
+  text?: string;
+  primary_label?: string;
+  primary_link?: StoryblokLink | null;
+  secondary_label?: string;
+  secondary_link?: StoryblokLink | null;
+  [key: string]: unknown;
+}
+
+export type BlogContentBlock =
+  | BlogRichTextBlock
+  | BlogCtaBlock
+  | { component: string; [key: string]: unknown };
+
 export interface BlogArticleContent {
   component: 'blog_article';
   title?: string;
@@ -33,6 +58,12 @@ export interface BlogArticleContent {
   author_url?: StoryblokLink | null;
   author_bio?: string;
   author_avatar?: BlogAsset | null;
+  seo_title?: string;
+  meta_description?: string;
+  canonical?: StoryblokLink | null;
+  robots?: string;
+  og_image?: BlogAsset | null;
+  schema?: string;
   _editable?: string;
   [key: string]: unknown;
 }
@@ -72,6 +103,23 @@ export interface BlogAuthor {
   initials: string;
   avatar: string;
   avatarAlt: string;
+}
+
+export interface PreparedArticleBlock {
+  kind: 'rich_text' | 'cta';
+  key: string;
+  blok: Record<string, unknown>;
+  doc?: unknown;
+}
+
+export interface BlogSeo {
+  title: string;
+  description: string;
+  canonical: string | null;
+  robots: string;
+  ogImage: string | null;
+  ogImageAlt: string;
+  schema: string;
 }
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
@@ -157,11 +205,34 @@ export function richTextText(node: unknown): string {
 }
 
 export function readingMinutes(article: BlogArticle): number {
-  const words = `${richTextText(article.content.body)} ${article.content.excerpt ?? ''}`
+  const words = `${articleBodyText(article.content.body)} ${article.content.excerpt ?? ''}`
     .trim()
     .split(/\s+/)
     .filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 200));
+}
+
+/** Visible text from the article body, supporting both block lists and legacy richtext. */
+export function articleBodyText(raw: unknown): string {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (!item || typeof item !== 'object') return '';
+        const block = item as Record<string, unknown>;
+        if (!block.component || block.component === 'blog_rich_text') {
+          return richTextText(block.text ?? block.body ?? block.content);
+        }
+        if (block.component === 'blog_cta') {
+          return [block.title, block.text]
+            .filter((value): value is string => typeof value === 'string')
+            .join(' ');
+        }
+        return '';
+      })
+      .filter(Boolean)
+      .join(' ');
+  }
+  return richTextText(raw);
 }
 
 function slugifyHeading(text: string): string {
@@ -175,14 +246,22 @@ function slugifyHeading(text: string): string {
 }
 
 /**
- * Adds stable anchor ids to every heading of the article body and returns the
- * matching table of contents. The body is cloned so the original payload is
- * left untouched.
+ * Adds stable anchor ids to every heading of a richtext document and returns
+ * the matching table of contents. The body is cloned so the original payload
+ * is left untouched.
  */
 export function prepareArticleBody(raw: unknown): { doc: unknown; headings: TocHeading[] } {
-  const doc = coerceToDoc(raw);
   const headings: TocHeading[] = [];
   const used = new Map<string, number>();
+  return { doc: prepareRichTextDoc(raw, headings, used), headings };
+}
+
+function prepareRichTextDoc(
+  raw: unknown,
+  headings: TocHeading[],
+  used: Map<string, number>
+): unknown {
+  const doc = coerceToDoc(raw);
 
   const visit = (node: unknown): unknown => {
     if (Array.isArray(node)) return node.map(visit);
@@ -214,7 +293,51 @@ export function prepareArticleBody(raw: unknown): { doc: unknown; headings: TocH
     return copy;
   };
 
-  return { doc: visit(doc), headings };
+  return visit(doc);
+}
+
+function normalizeBodyBlocks(raw: unknown): Record<string, unknown>[] {
+  if (Array.isArray(raw)) {
+    return raw.filter(
+      (item): item is Record<string, unknown> => !!item && typeof item === 'object'
+    );
+  }
+  // Backward-compatible fallback for articles still storing a bare richtext doc.
+  if (raw && typeof raw === 'object') {
+    return [{ component: 'blog_rich_text', text: raw }];
+  }
+  return [];
+}
+
+/**
+ * Prepares the article content blocks (rich text + inline CTAs), assigning
+ * heading ids across all rich text blocks and building the table of contents.
+ */
+export function prepareArticleContent(raw: unknown): {
+  blocks: PreparedArticleBlock[];
+  headings: TocHeading[];
+} {
+  const headings: TocHeading[] = [];
+  const used = new Map<string, number>();
+  const blocks: PreparedArticleBlock[] = [];
+
+  normalizeBodyBlocks(raw).forEach((blok, index) => {
+    const component = typeof blok.component === 'string' ? blok.component : 'blog_rich_text';
+    const key = typeof blok._uid === 'string' && blok._uid ? blok._uid : `${component}-${index}`;
+
+    if (component === 'blog_cta') {
+      blocks.push({ kind: 'cta', key, blok });
+      return;
+    }
+
+    if (component === 'blog_rich_text' || !blok.component) {
+      const source = blok.text ?? blok.body ?? blok.content;
+      const doc = prepareRichTextDoc(source, headings, used);
+      blocks.push({ kind: 'rich_text', key, blok, doc });
+    }
+  });
+
+  return { blocks, headings };
 }
 
 export function articleAuthor(article: BlogArticle): BlogAuthor | null {
@@ -286,7 +409,9 @@ export async function fetchBlogArticle(slug: string): Promise<BlogArticle> {
 export function buildArticleSchema(article: BlogArticle, url: string): string {
   const content = article.content;
   const title = content.title?.trim() || article.name || 'Article';
-  const description = content.excerpt?.trim() || richTextText(content.body).slice(0, 160);
+  const description =
+    content.excerpt?.trim() ||
+    articleBodyText(content.body).replace(/\s+/g, ' ').trim().slice(0, 160);
   const cover = content.cover?.filename?.trim();
   const datePublished = parseDateParts(articleDateSource(article))?.date.toISOString();
   const dateModified = parseDateParts(article.updated_at)?.date.toISOString() || datePublished;
@@ -352,4 +477,38 @@ export function buildArticleSchema(article: BlogArticle, url: string): string {
     /</g,
     '\\u003c'
   );
+}
+
+function normalizeSchema(value?: string | null): string {
+  const trimmed = value?.trim() ?? '';
+  if (!trimmed) return '';
+  const match = trimmed.match(/^<script[^>]*>([\s\S]*?)<\/script>$/i);
+  return match ? match[1].trim() : trimmed;
+}
+
+/** SEO overrides from Storyblok, with article-title/excerpt/cover fallbacks. */
+export function articleSeo(article: BlogArticle, url: string): BlogSeo {
+  const content = article.content;
+  const title = content.title?.trim() || article.name || 'Article';
+  const excerpt = content.excerpt?.trim() ?? '';
+  const cover = content.cover ?? null;
+
+  const description =
+    content.meta_description?.trim() ||
+    excerpt ||
+    articleBodyText(content.body).replace(/\s+/g, ' ').trim().slice(0, 160);
+
+  const customOgImage = content.og_image?.filename?.trim();
+  const ogImage = customOgImage || cover?.filename?.trim() || null;
+  const ogImageAlt = content.og_image?.alt?.trim() || cover?.alt?.trim() || title;
+
+  return {
+    title: content.seo_title?.trim() || `${title} — Blog Pragma`,
+    description,
+    canonical: linkHref(content.canonical) || null,
+    robots: content.robots?.trim() || 'all',
+    ogImage,
+    ogImageAlt,
+    schema: normalizeSchema(content.schema) || buildArticleSchema(article, url),
+  };
 }
