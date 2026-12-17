@@ -1,0 +1,56 @@
+---
+import { storyblokEditable } from '@storyblok/astro';
+import {
+  articleAuthor,
+  articleCover,
+  articleDate,
+  articleHref,
+  readingMinutes,
+  type BlogArticle,
+} from '../../lib/blog';
+
+interface Props {
+  article: BlogArticle;
+}
+
+const { article } = Astro.props;
+const content = article.content;
+const href = articleHref(article);
+const date = articleDate(article);
+const cover = articleCover(article);
+const author = articleAuthor(article);
+const title = content.title?.trim() || article.name || 'Article';
+const excerpt = content.excerpt?.trim() ?? '';
+const minutes = readingMinutes(article);
+---
+
+<article class="blog-card" {...storyblokEditable(content as any)}>
+  <a class:list={['blog-card__link', !cover?.filename && 'blog-card__link--no-cover']} {href}>
+    {
+      date && (
+        <time class="blog-card__date" datetime={date.iso}>
+          <span class="blog-card__day">{date.day}</span>
+          <span class="blog-card__month">{date.monthYear}</span>
+        </time>
+      )
+    }
+
+    <div class="blog-card__body">
+      <h2>{title}</h2>
+      {excerpt && <p class="blog-card__excerpt">{excerpt}</p>}
+      <div class="blog-card__meta">
+        {author?.name && <span>{author.name}</span>}
+        <span>{minutes} min de lecture</span>
+        <span class="blog-card__more" aria-hidden="true">Lire l’article <span>→</span></span>
+      </div>
+    </div>
+
+    {
+      cover?.filename && (
+        <div class="blog-card__cover">
+          <img src={cover.filename} alt={cover.alt || title} loading="lazy" decoding="async" />
+        </div>
+      )
+    }
+  </a>
+</article>

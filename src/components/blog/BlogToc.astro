@@ -1,0 +1,24 @@
+---
+import type { TocHeading } from '../../lib/blog';
+
+interface Props {
+  headings: TocHeading[];
+}
+
+const { headings } = Astro.props;
+---
+
+{
+  headings.length > 0 && (
+    <nav class="blog-toc" aria-label="Sommaire de l’article">
+      <p class="blog-toc__title">Sommaire</p>
+      <ol>
+        {headings.map((heading) => (
+          <li class:list={['blog-toc__item', heading.level === 3 && 'blog-toc__item--sub']}>
+            <a href={`#${heading.id}`}>{heading.text}</a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}

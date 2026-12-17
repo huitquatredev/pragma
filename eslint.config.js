@@ -26,9 +26,9 @@ export default [
   // TypeScript rules
   ...tseslint.configs.recommended,
 
-  // Config files (Node environment)
+  // Config files & scripts (Node environment)
   {
-    files: ['astro.config.*', 'tailwind.config.*', '*.config.*'],
+    files: ['astro.config.*', 'tailwind.config.*', '*.config.*', 'scripts/**/*.{js,mjs}'],
     languageOptions: {
       globals: {
         ...globals.node,

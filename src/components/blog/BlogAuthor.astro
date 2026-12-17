@@ -1,0 +1,48 @@
+---
+import type { BlogAuthor } from '../../lib/blog';
+
+interface Props {
+  author: BlogAuthor;
+}
+
+const { author } = Astro.props;
+---
+
+{
+  (author.name || author.title || author.url || author.bio) && (
+    <aside class="blog-author" aria-label="À propos de l’auteur">
+      {author.avatar ? (
+        <img
+          class="blog-author__avatar blog-author__avatar--image"
+          src={author.avatar}
+          alt={author.avatarAlt}
+          width="60"
+          height="60"
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        author.initials && (
+          <span class="blog-author__avatar" aria-hidden="true">
+            {author.initials}
+          </span>
+        )
+      )}
+      <div class="blog-author__body">
+        <p class="blog-author__label">Écrit par</p>
+        {author.name && <h2 class="blog-author__name">{author.name}</h2>}
+        {author.title && <p class="blog-author__role">{author.title}</p>}
+        {author.bio && <p class="blog-author__bio">{author.bio}</p>}
+      </div>
+      {author.url && (
+        <a
+          class="blog-author__link"
+          href={author.url}
+          target={author.external ? '_blank' : undefined}
+          rel={author.external ? 'noopener noreferrer' : undefined}>
+          Voir son site <span aria-hidden="true">↗</span>
+        </a>
+      )}
+    </aside>
+  )
+}

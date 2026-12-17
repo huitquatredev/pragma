@@ -1,0 +1,50 @@
+---
+import MarketingLayout from '../../layouts/MarketingLayout.astro';
+import BlogCard from '../../components/blog/BlogCard.astro';
+import { fetchBlogArticles, type BlogArticle } from '../../lib/blog';
+
+let articles: BlogArticle[] = [];
+try {
+  articles = await fetchBlogArticles();
+} catch (error) {
+  // eslint-disable-next-line no-console
+  console.error('Impossible de charger les articles du blog Storyblok', error);
+  articles = [];
+}
+---
+
+<MarketingLayout
+  title="Blog Pragma — Des repères concrets pour ton activité"
+  description="Les articles du blog Pragma : positionnement, storytelling, site internet, SEO et acquisition pour construire une activité solide à côté de ton emploi.">
+  <div class="marketing-shell blog-index">
+    <header class="blog-head">
+      <p class="eyebrow">Le blog Pragma</p>
+      <h1>Des repères concrets pour <span class="accent">construire ton activité</span></h1>
+      <p class="blog-head__lede">
+        Positionnement, storytelling, site internet, référencement : des méthodes claires et
+        actionnables pour avancer sans y passer tes nuits.
+      </p>
+    </header>
+
+    {
+      articles.length > 0 ? (
+        <ol class="blog-list">
+          {articles.map((article) => (
+            <li>
+              <BlogCard {article} />
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div class="blog-empty">
+          <p class="eyebrow">Bientôt</p>
+          <h2>Les premiers articles arrivent très vite.</h2>
+          <p>En attendant, découvre le programme Pragma et la méthode appliquée en 9 étapes.</p>
+          <a class="button button--accent" href="/programme">
+            Découvrir le programme
+          </a>
+        </div>
+      )
+    }
+  </div>
+</MarketingLayout>

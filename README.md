@@ -254,6 +254,40 @@ If you later upgrade to a paid Vercel plan, **Deployment Protection** with a
 append `?x-vercel-protection-bypass=<secret>&x-vercel-set-bypass-cookie=samesitenone`
 to the Visual Editor preview URL.
 
+## ✍️ Blog
+
+Le blog est alimenté par Storyblok et rendu par Astro :
+
+- `/blog` liste tous les articles `blog_article` du dossier `blog`, du plus récent au plus ancien (tri sur `published_at`, avec repli sur la date de première publication Storyblok).
+- `/blog/[...slug]` rend un article avec son contenu rich text, son sommaire généré depuis les titres H2/H3 (activable/désactivable via `show_toc`), sa FAQ optionnelle et un bloc auteur en fin d'article (nom, titre, bio optionnelle, lien vers son site).
+
+Le script [`scripts/setup-blog-storyblok.mjs`](scripts/setup-blog-storyblok.mjs) installe les types de contenu et le dossier `blog` dans Storyblok :
+
+```bash
+node --env-file=.env scripts/setup-blog-storyblok.mjs           # dry-run
+node --env-file=.env scripts/setup-blog-storyblok.mjs --apply   # composants + dossier blog
+node --env-file=.env scripts/setup-blog-storyblok.mjs --apply --seed # + 2 articles d'exemple en brouillon
+```
+
+### Modèle de contenu du blog
+
+| Composant             | Champ           | Type      | Rôle                                                                   |
+| --------------------- | --------------- | --------- | ---------------------------------------------------------------------- |
+| `blog_article` (root) | `title`         | Text      | Titre de l'article                                                     |
+|                       | `excerpt`       | Textarea  | Accroche de la liste et meta description                               |
+|                       | `cover`         | Asset     | Image de couverture optionnelle                                        |
+|                       | `published_at`  | Datetime  | Date affichée et utilisée pour le tri chronologique                    |
+|                       | `show_toc`      | Boolean   | Affiche le sommaire généré depuis les titres H2/H3 (activé par défaut) |
+|                       | `body`          | Richtext  | Contenu de l'article                                                   |
+|                       | `faq_items`     | Bloks     | Questions fréquentes optionnelles (`blog_faq_item`)                    |
+|                       | `author_avatar` | Asset     | Avatar de l'auteur (initiales en repli si vide)                        |
+|                       | `author_name`   | Text      | Nom de l'auteur                                                        |
+|                       | `author_title`  | Text      | Titre / rôle de l'auteur                                               |
+|                       | `author_url`    | Multilink | Lien vers le site de l'auteur                                          |
+|                       | `author_bio`    | Textarea  | Bio optionnelle de l'auteur                                            |
+| `blog_faq_item`       | `question`      | Text      | Question                                                               |
+|                       | `answer`        | Richtext  | Réponse                                                                |
+
 ## 🔍 SEO Features
 
 The project includes comprehensive SEO optimization:

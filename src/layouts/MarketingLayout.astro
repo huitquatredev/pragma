@@ -29,13 +29,17 @@ const year = new Date().getFullYear();
 const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
 
 const navLinks = [
+  { href: '/acheter', label: 'S’inscrire' },
   { href: '/equipe', label: 'L’équipe' },
   { href: '/programme', label: 'Le programme' },
-  { href: '/acheter', label: 'S’inscrire' },
+  { href: '/blog', label: 'Blog' },
   { href: '/contact', label: 'Contact' },
 ];
 
 const headerCta = { href: '/login', label: 'Me connecter à mon espace' };
+
+const isCurrent = (href: string) =>
+  pathname === href || (href === '/blog' && pathname.startsWith('/blog/'));
 ---
 
 <!doctype html>
@@ -64,7 +68,7 @@ const headerCta = { href: '/login', label: 'Me connecter à mon espace' };
         <nav class="mk-nav" aria-label="Navigation principale">
           {
             navLinks.map((link) => (
-              <a href={link.href} aria-current={pathname === link.href ? 'page' : undefined}>
+              <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
                 {link.label}
               </a>
             ))
@@ -80,7 +84,7 @@ const headerCta = { href: '/login', label: 'Me connecter à mon espace' };
           <nav class="mk-menu__panel" aria-label="Navigation mobile">
             {
               navLinks.map((link) => (
-                <a href={link.href} aria-current={pathname === link.href ? 'page' : undefined}>
+                <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
                   {link.label}
                 </a>
               ))
@@ -119,6 +123,7 @@ const headerCta = { href: '/login', label: 'Me connecter à mon espace' };
           </div>
           <div class="mk-footer__col">
             <p>Pragma</p>
+            <a href="/blog">Le blog</a>
             <a href="/equipe">L’équipe</a>
             <a href="/login">Espace apprenant</a>
             <a href="/contact">Contact</a>

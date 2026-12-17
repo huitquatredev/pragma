@@ -45,7 +45,7 @@ const SITE_HOSTS = (() => {
 
 // Only the public marketing pages belong in the sitemap; the learner area and
 // auth routes are private and must stay out of search results.
-const SITEMAP_PATHS = new Set(['/', '/contact', '/equipe', '/programme', '/acheter']);
+const SITEMAP_PATHS = new Set(['/', '/contact', '/equipe', '/programme', '/acheter', '/blog']);
 
 // https://astro.build/config
 export default defineConfig({
@@ -86,7 +86,7 @@ export default defineConfig({
         // A preview build must never publish a sitemap of production URLs.
         if (IS_PREVIEW === 'true') return false;
         const pathname = new URL(page).pathname.replace(/\/+$/, '') || '/';
-        return SITEMAP_PATHS.has(pathname);
+        return SITEMAP_PATHS.has(pathname) || pathname.startsWith('/blog/');
       },
     }),
   ],

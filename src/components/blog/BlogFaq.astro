@@ -1,0 +1,31 @@
+---
+import { storyblokEditable } from '@storyblok/astro';
+import RichText from '../app/RichText.astro';
+import { richTextText, type BlogFaqItem } from '../../lib/blog';
+
+interface Props {
+  items: BlogFaqItem[];
+}
+
+const { items } = Astro.props;
+const validItems = items.filter(
+  (item) => item.question?.trim() && richTextText(item.answer).trim()
+);
+---
+
+{
+  validItems.length > 0 && (
+    <section class="blog-faq" aria-labelledby="blog-faq-title">
+      <p class="eyebrow">Questions fréquentes</p>
+      <h2 id="blog-faq-title">Ce que tu te demandes peut-être</h2>
+      <div class="mk-faq">
+        {validItems.map((item) => (
+          <details {...storyblokEditable(item as any)}>
+            <summary>{item.question}</summary>
+            <div class="mk-faq__body">{item.answer && <RichText document={item.answer} />}</div>
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}

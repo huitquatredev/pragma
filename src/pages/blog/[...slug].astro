@@ -1,0 +1,24 @@
+---
+import BlogArticleView from '../../components/blog/BlogArticleView.astro';
+import { fetchBlogArticle, type BlogArticle } from '../../lib/blog';
+
+const { slug } = Astro.params;
+
+const notFound = () => {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+};
+
+if (!slug) return notFound();
+
+let story: BlogArticle | undefined;
+try {
+  story = await fetchBlogArticle(slug);
+} catch {
+  return notFound();
+}
+
+if (!story) return notFound();
+---
+
+<BlogArticleView {story} />
